@@ -177,6 +177,34 @@ button.alt{background:#e8eef3;color:#253746}
 </main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script><script>
 const defaults=[{n:"Сторона 1",d:[10.3,10.4,10.4],a:[17.1,19.1,22.1]},{n:"Сторона 2",d:[10.3,10.7,10.5],a:[19.45,17.6,18.65]},{n:"Сторона 3",d:[10.4,10.4,10.4],a:[22.5,20.65,22.4]},{n:"Сторона 4",d:[10.4,10.4,10.4],a:[16.3,15.5,15.55]}];
+function roundedRectPoints(l,w,r,steps=10){
+ r=Math.max(.2,Math.min(r,l*.22,w*.22));
+ const corners=[[l/2-r,w/2-r,0],[-l/2+r,w/2-r,90],[-l/2+r,-w/2+r,180],[l/2-r,-w/2+r,270]],pts=[];
+ corners.forEach(([x,z,start])=>{for(let k=0;k<=steps;k++){const a=(start+90*k/steps)*Math.PI/180;pts.push([x+r*Math.cos(a),z+r*Math.sin(a)])}});
+ return pts;
+}
+function roundedPlaneGeometry(l,w,r,y){
+ const p=roundedRectPoints(l,w,r,12),v=[0,y,0],idx=[];
+ p.forEach(([x,z])=>v.push(x,y,z));
+ for(let i=0;i<p.length;i++)idx.push(0,1+i,1+((i+1)%p.length));
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+function roundedWallGeometry(top,bottom){
+ const a=roundedRectPoints(top.l,top.w,top.r,12),b=roundedRectPoints(bottom.l,bottom.w,bottom.r,12),v=[],idx=[];
+ for(let i=0;i<a.length;i++){const j=(i+1)%a.length,k=v.length/3;v.push(a[i][0],top.y,a[i][1],a[j][0],top.y,a[j][1],b[j][0],bottom.y,b[j][1],b[i][0],bottom.y,b[i][1]);idx.push(k,k+1,k+2,k,k+2,k+3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return g;
+}
+function makeTerrainTexture(base,spots,seed){
+ const cv=document.createElement('canvas');cv.width=256;cv.height=256;const x=cv.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);let s=seed>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
+ for(let i=0;i<1100;i++){const px=rnd()*256,py=rnd()*256,r=1+rnd()*9;x.fillStyle=spots[Math.floor(rnd()*spots.length)];x.globalAlpha=.07+rnd()*.14;x.beginPath();x.ellipse(px,py,r,r*(.3+rnd()*.7),rnd()*Math.PI,0,Math.PI*2);x.fill()}
+ x.globalAlpha=1;const t=new THREE.CanvasTexture(cv);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping;t.repeat.set(8,8);t.anisotropy=4;if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;return t;
+}
+function makePpjTexture(){
+ const cv=document.createElement('canvas');cv.width=512;cv.height=512;const x=cv.getContext('2d');x.fillStyle='#50432e';x.fillRect(0,0,512,512);let seed=73;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ for(let i=0;i<1500;i++){const px=rnd()*512,py=rnd()*512,r=2+rnd()*24;x.fillStyle=rnd()>.5?'#806744':'#302b20';x.globalAlpha=.04+rnd()*.12;x.beginPath();x.ellipse(px,py,r,r*(.25+rnd()*.45),rnd()*Math.PI,0,Math.PI*2);x.fill()}
+ x.globalAlpha=1;const t=new THREE.CanvasTexture(cv);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);t.anisotropy=4;if(THREE.sRGBEncoding!==undefined)t.encoding=THREE.sRGBEncoding;return t;
+}
+
 let last=null;
 function render(){document.getElementById('walls').innerHTML=defaults.map((w,i)=>'<div class="wall"><h3>'+w.n+'</h3><table><thead><tr><th>Точка</th><th>Длина, м</th><th>Угол, °</th></tr></thead><tbody>'+[0,1,2].map((j)=>'<tr><td>'+['Начало','Середина','Конец'][j]+'</td><td><input id="d'+i+j+'" type="number" step=".01" value="'+w.d[j]+'"></td><td><input id="a'+i+j+'" type="number" step=".01" value="'+w.a[j]+'"></td></tr>').join('')+'</tbody></table></div>').join('')}
 const v=id=>Number(document.getElementById(id).value), sim=a=>(a[0]+4*a[1]+a[2])/6, f=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:0});
