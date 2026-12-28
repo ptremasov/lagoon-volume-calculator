@@ -237,7 +237,7 @@ function draw(H,h){
  // Dark geomembrane follows the inside face of both slopes.
  ctx.lineWidth=7;ctx.lineCap='round';ctx.strokeStyle='#182022';
  ctx.beginPath();ctx.moveTo(cx-topW/2,topY);ctx.lineTo(cx-botW/2,baseY);ctx.moveTo(cx+topW/2,topY);ctx.lineTo(cx+botW/2,baseY);ctx.stroke();
- // PPJ contents are shown as a dark earthy surface, never brown.
+ // PPJ contents are shown as a dark earthy surface.
  if(fillZ>0){
   ctx.save();ctx.beginPath();ctx.moveTo(cx-botW/2,baseY);ctx.lineTo(cx-levelW/2,levelY);ctx.lineTo(cx+levelW/2,levelY);ctx.lineTo(cx+botW/2,baseY);ctx.closePath();ctx.clip();
   const slurry=ctx.createLinearGradient(0,levelY,0,baseY);slurry.addColorStop(0,'#756247');slurry.addColorStop(.45,'#57452f');slurry.addColorStop(1,'#403425');ctx.fillStyle=slurry;ctx.fillRect(cx-botW/2,levelY,botW,baseY-levelY);
@@ -363,28 +363,34 @@ render();calculate();['s1','s2','s3','s4','lowLen','lowAngle',...Array.from({len
 function addPpjSideMarkers(){
  if(!last)return;
  const sideColors=['#e3aa42','#53a9bf','#85ad5d','#9d83c7'];
+ const sideMetrics=last.walls.map(w=>({
+  meanSin:sim(w.a.map(a=>Math.sin(a*Math.PI/180))),
+  fullSlope:sim(w.d)+sim(w.a.map(a=>last.h/Math.sin(a*Math.PI/180)))
+ }));
  const table=document.getElementById('ppjLevels');
  if(table){
   let html='<div class="ppj-level-head"><b>Метка по откосу</b>'+sideColors.map((col,i)=>'<b><i style="background:'+col+'"></i>Сторона '+(i+1)+'</b>').join('')+'</div>';
   for(let n=1;n<=17;n++){
    html+='<div class="ppj-level-row"><b>'+n+' м</b>';
    for(let i=0;i<4;i++){
-    const meanSin=sim(last.walls[i].a.map(a=>Math.sin(a*Math.PI/180)));
-    const z=Math.min(last.h+last.avgH,n*meanSin);
+    const m=sideMetrics[i];
+    if(n>m.fullSlope+.001){html+='<span><strong>—</strong><small>выше края</small></span>';continue}
+    const z=Math.min(last.h+last.avgH,n*m.meanSin);
     html+='<span><strong>'+Math.round(volumeAtLevel(z)).toLocaleString('ru-RU')+' м³</strong><small>От дна: '+z.toFixed(2)+' м</small></span>';
    }
    html+='</div>';
   }
   table.innerHTML=html;
  }
- if(!model3d)return;if(markerGroup)model3d.remove(markerGroup);markerGroup=new THREE.Group();
+ if(!model3d)return;
+ if(markerGroup)model3d.remove(markerGroup);
+ markerGroup=new THREE.Group();
  const mats=sideColors.map(col=>new THREE.LineBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:.9}));
  for(let i=0;i<4;i++){
-  const meanSin=sim(last.walls[i].a.map(a=>Math.sin(a*Math.PI/180)));
-  const pts=[];
+  const m=sideMetrics[i],pts=[];
   for(let n=1;n<=17;n++){
-   const z=Math.min(last.h+last.avgH,n*meanSin);
-   const d=dimsAt(z),y=-last.h+z+.055;
+   if(n>m.fullSlope+.001)continue;
+   const z=Math.min(last.h+last.avgH,n*m.meanSin),d=dimsAt(z),y=-last.h+z+.055;
    let a,b;
    if(i===0){a=[-d.l/2,y,d.w/2];b=[d.l/2,y,d.w/2];}
    else if(i===1){a=[d.l/2,y,d.w/2];b=[d.l/2,y,-d.w/2];}
@@ -392,7 +398,7 @@ function addPpjSideMarkers(){
    else {a=[-d.l/2,y,-d.w/2];b=[-d.l/2,y,d.w/2];}
    pts.push(new THREE.Vector3(...a),new THREE.Vector3(...b));
   }
-  const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),mats[i]);lines.renderOrder=7;markerGroup.add(lines);
+  if(pts.length){const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),mats[i]);lines.renderOrder=7;markerGroup.add(lines)}
  }
  model3d.add(markerGroup);
 }
