@@ -120,7 +120,7 @@ button.alt{background:#e8eef3;color:#253746}
 <div class="levelstats"><span>Полная высота от дна до верхнего берега<b id="fullHeight">-</b></span><span>Длина откоса до текущего уровня ППЖ<b id="wetSlope">-</b></span><span>Вертикальная высота ППЖ от дна<b id="levelValue">-</b></span><span>Расчётный объём заполнения<b id="levelVolume">-</b></span></div>
 <p class="muted" id="levelNote">Введите фактическую длину рулетки от берега до уровня ППЖ.</p>
 </div>
-<div class="scene-actions"><button type="button" class="alt" onclick="fit3D()">Общий вид</button><button type="button" class="alt" onclick="focusMeasurement()">Показать замер</button><button type="button" class="alt" onclick="toggleSection()">Вид сбоку</button><button type="button" id="walkBtn" onclick="toggleWalkMode()">Прогулка по берегу</button></div><div class="scene-legend"><span><i class="swatch fill"></i> Поверхность ППЖ</span><span><i class="swatch ppj"></i> ППЖ</span><span><i class="swatch soil"></i> Грунт откоса</span><span><i class="swatch rebar"></i> Арматура</span></div><div id="view3d" aria-label="Интерактивная 3D-модель лагуны"><div id="walkHud">ПРОГУЛКА ПО БЕРЕГУ <span>W A S D / стрелки - движение · мышь или палец - осмотреться · Esc - выход</span></div><div id="sceneInfo"></div></div><p class="viewhint" id="viewHint">Вращение: перетаскивание. Масштаб: колесо мыши или жест двумя пальцами. Нажмите Прогулка по берегу, чтобы пройти вокруг лагуны.</p>
+<div class="scene-actions"><button type="button" class="alt" onclick="fit3D()">Общий вид</button><button type="button" class="alt" onclick="focusMeasurement()">Показать замер</button><button type="button" class="alt" onclick="toggleSection()">Вид сбоку</button><button type="button" class="alt" id="ppjFillToggle" onclick="togglePpjSurface()">Показать шкалы 1–17</button><button type="button" id="walkBtn" onclick="toggleWalkMode()">Прогулка по берегу</button></div><div class="scene-legend"><span><i class="swatch fill"></i> Поверхность ППЖ</span><span><i class="swatch ppj"></i> ППЖ</span><span><i class="swatch soil"></i> Грунт откоса</span><span><i class="swatch rebar"></i> Арматура</span></div><div id="view3d" aria-label="Интерактивная 3D-модель лагуны"><div id="walkHud">ПРОГУЛКА ПО БЕРЕГУ <span>W A S D / стрелки - движение · мышь или палец - осмотреться · Esc - выход</span></div><div id="sceneInfo"></div></div><p class="viewhint" id="viewHint">Вращение: перетаскивание. Масштаб: колесо мыши или жест двумя пальцами. Нажмите Прогулка по берегу, чтобы пройти вокруг лагуны.</p>
 <div class="ppj-level-card"><h3>Объём заполнения при подъёме ППЖ</h3><p>Метки 1–17 м от дна вдоль каждого откоса. В ячейках указан расчётный объём при соответствующей высоте ППЖ. У сторон разные углы, поэтому вертикальная высота для одной и той же метки может отличаться.</p><div id="ppjLevels" class="ppj-level-table"></div></div></section>
 <section class="card"><h2>Схема лагуны</h2><canvas id="scene" class="visual" width="1100" height="420"></canvas><p class="muted">Схема автоматически пересчитывается при изменении размеров. Оранжевая пунктирная линия - отметка ППЖ. Синяя заливка - уровень ППЖ.</p></section>
 <section class="card" id="formulas">
@@ -272,7 +272,14 @@ function draw(H,h){
  ctx.fillText('Глубина ППЖ–дно: '+h.toFixed(2)+' м',560,390);
  ctx.fillText('Отметка заполнения от дна: '+fillZ.toFixed(2)+' м',900,390);
 }
-let scene3d=null,renderer3d=null,camera3d=null,controls3d=null,model3d=null,resize3d=null,waterGroup=null,ppjGroup=null,workerGroup=null,markerGroup=null,measurementAnchor=null,fillZ=0,sectionMode=false,walkMode=false,walkYaw=Math.PI/2,walkPitch=-.08,walkKeys={},walkDrag=false,walkPointer={x:0,y:0},walkVelocity={x:0,z:0},walkLast=0,ppjTexture=null;
+let scene3d=null,renderer3d=null,camera3d=null,controls3d=null,model3d=null,resize3d=null,waterGroup=null,ppjGroup=null,workerGroup=null,markerGroup=null,measurementAnchor=null,fillZ=0,showPpjSurface=true,sectionMode=false,walkMode=false,walkYaw=Math.PI/2,walkPitch=-.08,walkKeys={},walkDrag=false,walkPointer={x:0,y:0},walkVelocity={x:0,z:0},walkLast=0,ppjTexture=null;
+function togglePpjSurface(){
+ if(!renderer3d){toggle3D();if(!renderer3d)return}
+ showPpjSurface=!showPpjSurface;
+ if(ppjGroup)ppjGroup.visible=showPpjSurface;
+ const btn=document.getElementById('ppjFillToggle');
+ if(btn)btn.textContent=showPpjSurface?'Показать шкалы 1–17':'Вернуть заполнение ППЖ';
+}
 function updateSceneInfo(){
  const el=document.getElementById('sceneInfo');if(!el||!last)return;
  const current=volumeAtLevel(fillZ).toLocaleString('ru-RU',{maximumFractionDigits:0});
@@ -309,6 +316,7 @@ function drawWater(){
  surface.renderOrder=5;ppjGroup.add(surface);
  const rimLine=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(roundedRectPoints(d.l,d.w,radius,12).map(p=>new THREE.Vector3(p[0],y+.05,p[1]))),new THREE.LineBasicMaterial({color:0x8d754f,transparent:true,opacity:.8}));
  ppjGroup.add(rimLine);
+ ppjGroup.visible=showPpjSurface;
  model3d.add(ppjGroup);
 }
 function update3D(){
