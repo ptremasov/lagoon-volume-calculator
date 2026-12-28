@@ -100,15 +100,15 @@ button.alt{background:#e8eef3;color:#253746}
 <div class="triangle-card">
 <svg viewBox="0 0 760 330" role="img" aria-label="Треугольник: наклонная длина 17 метров, угол 19,1 градуса, вертикальная глубина 5,56 метра">
 <defs><marker id="arr" markerWidth="8" markerHeight="8" refX="5" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6" fill="#435a68"/></marker></defs>
-<path d="M145 260 L145 70 L650 260 Z" fill="#dbeaf0" stroke="#688596" stroke-width="2"/>
-<path d="M145 70 L650 260" stroke="#647f8e" stroke-width="8" stroke-linecap="round"/>
+<path d="M145 260 L145 70 L694 260 Z" fill="#dbeaf0" stroke="#688596" stroke-width="2"/>
+<path d="M145 70 L694 260" stroke="#647f8e" stroke-width="8" stroke-linecap="round"/>
 <path d="M145 70 L145 260" stroke="#e0a01e" stroke-width="7" stroke-linecap="round"/>
-<path d="M145 260 L650 260" stroke="#738e9b" stroke-width="7" stroke-linecap="round"/>
+<path d="M145 260 L694 260" stroke="#738e9b" stroke-width="7" stroke-linecap="round"/>
 <path d="M145 232 A28 28 0 0 1 171 242" fill="none" stroke="#e0a01e" stroke-width="3"/>
 <text x="185" y="229" font-size="21" fill="#9a6800" font-weight="700">19,1°</text>
-<text x="350" y="130" font-size="23" fill="#274b5d" font-weight="700">17 м по склону</text>
+<text x="385" y="130" font-size="23" fill="#274b5d" font-weight="700">17 м по склону</text>
 <text x="80" y="165" font-size="21" fill="#9a6800" font-weight="700" text-anchor="end">5,56 м</text>
-<text x="400" y="298" font-size="20" fill="#536b79" font-weight="700">16,06 м по горизонтали</text>
+<text x="420" y="298" font-size="20" fill="#536b79" font-weight="700">16,06 м по горизонтали</text>
 <text x="126" y="48" font-size="17" fill="#536b79" text-anchor="middle">Берег</text>
 <text x="650" y="288" font-size="17" fill="#536b79" text-anchor="middle">Дно</text>
 </svg>
@@ -213,7 +213,7 @@ const grassMat=new THREE.MeshStandardMaterial({color:0x557c56,roughness:1});func
 // Three 6 m rebar sections are laid end-to-end along the measured side.
 const zTop=r.top.w/2,zPp=r.pp.w/2,zBot=r.bot.w/2,yTop=r.avgH,yPp=0,yBot=-r.h,xWorker=-r.L*.12;const upperLen=Math.hypot(zTop-zPp,yTop-yPp),lowerLen=Math.hypot(zPp-zBot,yPp-yBot),upperFraction=upperLen/(upperLen+lowerLen);const path=(t)=>{const u=t<upperFraction?t/upperFraction:(t-upperFraction)/(1-upperFraction);const y=t<upperFraction?yTop+(yPp-yTop)*u:yPp+(yBot-yPp)*u;const z=t<upperFraction?zTop+(zPp-zTop)*u:zPp+(zBot-zPp)*u;return [xWorker,y,z]};const barMat=new THREE.MeshStandardMaterial({color:0x8296a3,metalness:.82,roughness:.28});const totalLen=17.6;for(let n=0;n<3;n++){const t0=n*6/totalLen,t1=Math.min(1,(n+1)*6/totalLen);rodBetween(model3d,path(t0),path(t1),.045,barMat);if(n<2){const p=path(t1),v=path(Math.min(1,t1+.012)),u=path(Math.max(0,t1-.012)),collarMat=new THREE.MeshStandardMaterial({color:0x465b68,metalness:.75,roughness:.35});rodBetween(model3d,u,v,.085,collarMat);}}
 const worker=workerModel(model3d);worker.position.set(xWorker,r.avgH+.02,zTop+.55);worker.scale.setScalar(.9);
-addLabel(model3d,'3 ОТРЕЗКА АРМАТУРЫ',[xWorker+7,r.avgH+5,zTop+2]);addLabel(model3d,'17,6 м ДО КРАЯ',[xWorker+8,r.avgH+1,zTop-2]);model3d.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene3d.add(model3d);drawWater();fit3D()}
+addLabel(model3d,'3 × 6 м = 18 м АРМАТУРЫ',[xWorker+7,r.avgH+5,zTop+2]);addDimLine(model3d,[xWorker+3,yTop,zTop],[xWorker+3,yBot,zBot],'17,6 м по склону',[xWorker+5,(yTop+yBot)/2,zTop+2]);addLabel(model3d,'17,6 м ДО КРАЯ',[xWorker+8,r.avgH+1,zTop-2]);model3d.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});scene3d.add(model3d);drawWater();fit3D()}
 function resetAll(){[1,2,3,4].forEach((i)=>document.getElementById('s'+i).value=[0,100,88,101,95][i]);document.getElementById('lowLen').value=7.2;document.getElementById('lowAngle').value=19.1;render();calculate()}
 function downloadCSV(){if(!last){calculate();if(!last)return}const r=last,rows=[['Показатель','Значение'],['Объём общий, м3',r.total],['Объём верхний, м3',r.vu],['Объём нижний, м3',r.vl],['Глубина ППЖ-дно, м',r.h],['Средний перепад верх-ППЖ, м',r.avgH],['Длина плана, м',r.L],['Ширина плана, м',r.W],['Площадь верхнего контура, м2',r.top.l*r.top.w],['Площадь ППЖ, м2',r.pp.l*r.pp.w],['Площадь дна, м2',r.bot.l*r.bot.w]];const csv='\ufeff'+rows.map(a=>a.join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='raschet-laguny.csv';a.click();URL.revokeObjectURL(a.href)}
 render();calculate();['s1','s2','s3','s4','lowLen','lowAngle',...Array.from({length:12},(_,k)=>'d'+Math.floor(k/3)+k%3),...Array.from({length:12},(_,k)=>'a'+Math.floor(k/3)+k%3)].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',calculate)});['s1','s2','s3','s4','lowLen','lowAngle',...Array.from({length:12},(_,k)=>'d'+Math.floor(k/3)+k%3),...Array.from({length:12},(_,k)=>'a'+Math.floor(k/3)+k%3)].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',calculate)});
