@@ -87,8 +87,9 @@ button.alt{background:#e8eef3;color:#253746}
 .ppj-level-head i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
 .ppj-level-row:nth-child(even){background:#f8fafb}
 .ppj-level-row>b{color:#243e4d}
-.ppj-level-row span{font-size:13px;font-weight:650;color:#315d70;font-variant-numeric:tabular-nums}
-.ppj-level-row small{font-size:10px;color:#778791}
+.ppj-level-row span{display:flex;flex-direction:column;gap:3px;font-size:13px;font-weight:700;color:#315d70;font-variant-numeric:tabular-nums}
+.ppj-level-row small{font-size:10px;font-weight:500;color:#788791}
+.ppj-level-row strong{font-size:13px;color:#244f62}
 .scene-legend{gap:18px;padding:8px 0}
 </style></head><body><main class="wrap"><h1>Калькулятор объёма лагуны</h1><p class="lead">Расчёт по геометрии откосов, сечений и контрольным замерам. Работает в браузере, данные никуда не отправляются.</p>
 <div class="warn"><b>Важно:</b> результат является инженерной оценкой. В режиме прямоугольного приближения стороны усредняются попарно. Для точного объёма нужны координаты верхнего контура, отметки поверхности и съёмка дна. Не используйте оценку как исполнительный геодезический расчёт.</div>
@@ -191,7 +192,7 @@ const area=x=>x.l*x.w, mid=(a,b)=>({l:(a.l+b.l)/2,w:(a.w+b.w)/2});
 const lengths=sides,avgH=walls.reduce((s,w,i)=>s+sim(w.drop)*lengths[i],0)/lengths.reduce((a,b)=>a+b,0);
 const vu=avgH*(area(top)+4*area(mid(top,pp))+area(pp))/6;
 const vl=h*(area(pp)+4*area(mid(pp,bot))+area(bot))/6,total=vu+vl;
-last={sides,L,W,h,avgH,top,pp,bot,vu,vl,total,walls};
+last={sides,L,W,h,avgH,top,pp,bot,vu,vl,total,walls};addPpjSideMarkers();
 document.getElementById('out').innerHTML='<div class="result">≈ '+f(total)+' м³</div><p class="muted">Модельная оценка полной вместимости</p><table><tr><th>Показатель</th><th>Значение</th></tr><tr><td>Площадь верхнего контура</td><td>'+f(area(top))+' м²</td></tr><tr><td>Площадь на уровне ППЖ</td><td>'+f(area(pp))+' м²</td></tr><tr><td>Площадь дна</td><td>'+f(area(bot))+' м²</td></tr><tr><td>Средний верхний перепад</td><td>'+avgH.toFixed(3)+' м</td></tr><tr><td>Глубина ППЖ–дно</td><td>'+h.toFixed(3)+' м</td></tr><tr><td>Объём верхний участок</td><td>'+f(vu)+' м³</td></tr><tr><td>Объём нижний участок</td><td>'+f(vl)+' м³</td></tr><tr><td><b>Полный объём</b></td><td><b>'+f(total)+' м³</b></td></tr></table><div class="warn">Это оценка при прямоугольном плане и принятых горизонтальных уровнях. Разница фактических высот верхних берегов и неровности дна могут существенно изменить результат.</div>';
 draw(avgH,h);refreshTapeInfo();update3D(); }catch(e){document.getElementById('out').innerHTML='<p style="color:#a22">'+e.message+'</p>'}}
 function draw(H,h){
@@ -213,8 +214,8 @@ function draw(H,h){
 }
 let scene3d=null,renderer3d=null,camera3d=null,controls3d=null,model3d=null,resize3d=null,waterGroup=null,ppjGroup=null,workerGroup=null,fillZ=0,sectionMode=false,walkMode=false,walkYaw=Math.PI/2,walkPitch=-.08,walkKeys={},walkDrag=false,walkPointer={x:0,y:0},walkVelocity={x:0,z:0},walkLast=0,ppjTexture=null;
 function toggle3D(){const box=document.getElementById('view3d');const btn=document.querySelector('button[onclick="toggle3D()"]');const show=!box.classList.contains('active');box.classList.toggle('active',show);btn.textContent=show?'Скрыть 3D':'Показать 3D';if(show){if(!window.THREE){box.innerHTML='<p style="padding:18px">Не удалось загрузить 3D-библиотеку. Проверьте подключение к интернету и обновите страницу.</p>';return}if(!renderer3d)init3D();if(!ppjTexture)ppjTexture=makePpjTexture();update3D();if(renderer3d){renderer3d.setSize(box.clientWidth,box.clientHeight);camera3d.aspect=box.clientWidth/box.clientHeight;camera3d.updateProjectionMatrix();}}}
-function init3D(){const box=document.getElementById('view3d');scene3d=new THREE.Scene();scene3d.background=new THREE.Color(0xb9d8e8);scene3d.fog=new THREE.Fog(0xb9d8e8,260,650);camera3d=new THREE.PerspectiveCamera(48,box.clientWidth/box.clientHeight,.1,5000);renderer3d=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer3d.shadowMap.enabled=true;renderer3d.shadowMap.type=THREE.PCFSoftShadowMap;renderer3d.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer3d.setSize(box.clientWidth,box.clientHeight);box.innerHTML='<div id="walkHud">РЕЖИМ ПРОГУЛКИ <span>W A S D / стрелки - движение · мышь или палец - осмотреться · Esc - выход</span></div>';box.appendChild(renderer3d.domElement);controls3d=new THREE.OrbitControls(camera3d,renderer3d.domElement);controls3d.enableDamping=true;controls3d.dampingFactor=.07;controls3d.autoRotate=false;scene3d.add(new THREE.HemisphereLight(0xe8f6ff,0x53634b,1.35));const light=new THREE.DirectionalLight(0xfff2d8,2.0);light.position.set(-80,120,90);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.camera.left=-160;light.shadow.camera.right=160;light.shadow.camera.top=160;light.shadow.camera.bottom=-160;scene3d.add(light);const fill=new THREE.DirectionalLight(0xb9e3ff,1.0);fill.position.set(80,40,-90);scene3d.add(fill);window.addEventListener('resize',resize3d=()=>{if(!renderer3d)return;const w=box.clientWidth,h=box.clientHeight;camera3d.aspect=w/h;camera3d.updateProjectionMatrix();renderer3d.setSize(w,h)});(function animate(){if(!renderer3d)return;requestAnimationFrame(animate);if(walkMode)updateWalk();else controls3d.update();renderer3d.render(scene3d,camera3d)})();box.addEventListener('dblclick',()=>{if(!walkMode)fit3D()});const canvas=renderer3d.domElement;canvas.addEventListener('pointerdown',e=>{if(!walkMode)return;walkDrag=true;walkPointer={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!walkMode||!walkDrag)return;const dx=e.clientX-walkPointer.x,dy=e.clientY-walkPointer.y;walkPointer={x:e.clientX,y:e.clientY};walkYaw-=dx*.004;walkPitch=Math.max(-.55,Math.min(.42,walkPitch-dy*.003));applyWalkLook()});canvas.addEventListener('pointerup',()=>walkDrag=false);canvas.addEventListener('pointercancel',()=>walkDrag=false);window.addEventListener('keydown',e=>{if(!walkMode)return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){walkKeys[e.code]=true;e.preventDefault()}if(e.code==='Escape')toggleWalkMode(false)});window.addEventListener('keyup',e=>{walkKeys[e.code]=false});}
-function fit3D(){if(!camera3d||!controls3d||!last)return;if(walkMode)toggleWalkMode(false);const span=Math.max(last.L,last.W),height=last.h+last.avgH;camera3d.position.set(span*1.04,Math.max(height*2.8,span*.78),span*1.12);camera3d.near=.1;camera3d.far=span*12;camera3d.updateProjectionMatrix();controls3d.target.set(0,-last.h*.12,0);controls3d.update();controls3d.autoRotate=true;controls3d.autoRotateSpeed=.18;}
+function init3D(){const box=document.getElementById('view3d');scene3d=new THREE.Scene();scene3d.background=new THREE.Color(0xb9d8e8);scene3d.fog=new THREE.Fog(0xb9d8e8,260,650);camera3d=new THREE.PerspectiveCamera(48,box.clientWidth/box.clientHeight,.1,5000);renderer3d=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer3d.shadowMap.enabled=true;renderer3d.shadowMap.type=THREE.PCFSoftShadowMap;renderer3d.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer3d.outputEncoding=THREE.sRGBEncoding;renderer3d.toneMapping=THREE.ACESFilmicToneMapping;renderer3d.toneMappingExposure=1.08;renderer3d.setSize(box.clientWidth,box.clientHeight);box.innerHTML='<div id="walkHud">РЕЖИМ ПРОГУЛКИ <span>W A S D / стрелки - движение · мышь или палец - осмотреться · Esc - выход</span></div>';box.appendChild(renderer3d.domElement);controls3d=new THREE.OrbitControls(camera3d,renderer3d.domElement);controls3d.enableDamping=true;controls3d.dampingFactor=.07;controls3d.autoRotate=false;scene3d.add(new THREE.HemisphereLight(0xe8f6ff,0x53634b,1.05));const light=new THREE.DirectionalLight(0xfff2d8,1.65);light.position.set(-80,120,90);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.camera.left=-160;light.shadow.camera.right=160;light.shadow.camera.top=160;light.shadow.camera.bottom=-160;scene3d.add(light);const fill=new THREE.DirectionalLight(0xb9e3ff,1.0);fill.position.set(80,40,-90);scene3d.add(fill);window.addEventListener('resize',resize3d=()=>{if(!renderer3d)return;const w=box.clientWidth,h=box.clientHeight;camera3d.aspect=w/h;camera3d.updateProjectionMatrix();renderer3d.setSize(w,h)});(function animate(){if(!renderer3d)return;requestAnimationFrame(animate);if(walkMode)updateWalk();else controls3d.update();renderer3d.render(scene3d,camera3d)})();box.addEventListener('dblclick',()=>{if(!walkMode)fit3D()});const canvas=renderer3d.domElement;canvas.addEventListener('pointerdown',e=>{if(!walkMode)return;walkDrag=true;walkPointer={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!walkMode||!walkDrag)return;const dx=e.clientX-walkPointer.x,dy=e.clientY-walkPointer.y;walkPointer={x:e.clientX,y:e.clientY};walkYaw-=dx*.004;walkPitch=Math.max(-.55,Math.min(.42,walkPitch-dy*.003));applyWalkLook()});canvas.addEventListener('pointerup',()=>walkDrag=false);canvas.addEventListener('pointercancel',()=>walkDrag=false);window.addEventListener('keydown',e=>{if(!walkMode)return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){walkKeys[e.code]=true;e.preventDefault()}if(e.code==='Escape')toggleWalkMode(false)});window.addEventListener('keyup',e=>{walkKeys[e.code]=false});}
+function fit3D(){if(!camera3d||!controls3d||!last)return;if(walkMode)toggleWalkMode(false);const span=Math.max(last.L,last.W),height=last.h+last.avgH;camera3d.position.set(span*1.04,Math.max(height*2.8,span*.78),span*1.12);camera3d.near=.1;camera3d.far=span*12;camera3d.updateProjectionMatrix();controls3d.target.set(0,-last.h*.12,0);controls3d.update();controls3d.autoRotate=false;}
 function focusMeasurement(){if(!camera3d||!controls3d||!last)return;controls3d.autoRotate=false;const x=0,z=last.top.w/2;controls3d.target.set(x,0,z*.35);camera3d.position.set(last.L*.42,last.h+last.avgH+16,last.W*.92);controls3d.update();}
 function toggleSection(){if(walkMode)toggleWalkMode(false);sectionMode=!sectionMode;if(!camera3d||!controls3d||!last)return;controls3d.autoRotate=false;if(sectionMode){camera3d.position.set(0,last.h+last.avgH+30,last.W*1.8);controls3d.target.set(0,-last.h/2,0);}else{fit3D();}controls3d.update();}
 function applyWalkLook(){if(!camera3d)return;const cp=Math.cos(walkPitch);camera3d.lookAt(camera3d.position.x+Math.sin(walkYaw)*cp,camera3d.position.y+Math.sin(walkPitch),camera3d.position.z-Math.cos(walkYaw)*cp)}
@@ -255,11 +256,7 @@ function update3D(){
   {l:r.pp.l,w:r.pp.w,y:0,r:corner(r.pp.l,r.pp.w)},
   {l:r.bot.l,w:r.bot.w,y:-r.h,r:corner(r.bot.l,r.bot.w)}
  ];
- const soil=new THREE.MeshStandardMaterial({color:0x9a7049,roughness:1,side:THREE.DoubleSide});
- for(let k=0;k<2;k++){
-  const mesh=new THREE.Mesh(roundedWallGeometry(rings[k],rings[k+1]),soil);mesh.receiveShadow=true;mesh.castShadow=true;model3d.add(mesh);
- }
- const linerMat=new THREE.MeshBasicMaterial({color:0x151a1b,side:THREE.DoubleSide});
+ const linerMat=new THREE.MeshStandardMaterial({color:0x101719,roughness:.88,metalness:.02,side:THREE.DoubleSide});
  for(let k=0;k<2;k++){const m=new THREE.Mesh(roundedWallGeometry(rings[k],rings[k+1]),linerMat);m.material.polygonOffset=true;m.material.polygonOffsetFactor=-1;m.material.polygonOffsetUnits=-1;m.renderOrder=2;model3d.add(m)}
  const floor=new THREE.Mesh(roundedPlaneGeometry(r.bot.l,r.bot.w,rings[2].r,-r.h+.025),new THREE.MeshStandardMaterial({color:0x4a3b2b,roughness:1,side:THREE.DoubleSide}));
  floor.rotation.x=0;floor.receiveShadow=true;model3d.add(floor);
@@ -275,8 +272,86 @@ function update3D(){
  const apronOuter={l:outer.l+16,w:outer.w+16,r:outer.r+5};
  ringSurface(rings[0],outer,r.avgH,r.avgH,grassMat);
  ringSurface(outer,apronOuter,r.avgH,r.avgH-2.5,soilOuter);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),grassMat);ground.rotation.x=-Math.PI/2;ground.position.y=-r.h-3.2;ground.receiveShadow=true;model3d.add(ground);
- const groundBase=new THREE.Mesh(new THREE.BoxGeometry(r.bot.l+14,2,r.bot.w+14),soilOuter);groundBase.position.set(0,-r.h-2.2,0);groundBase.receiveShadow=true;model3d.add(groundBase);
+ const distant={l:apronOuter.l+84,w:apronOuter.w+84,r:apronOuter.r+28};
+ ringSurface(apronOuter,distant,r.avgH-2.5,r.avgH-2.5,grassMat);
+ const groundBase=new THREE.Mesh(new THREE.BoxGeometry(r.bot.l+14,2,r.bot.w+14),soilOuter);groundBase.position.set(0,-r.h-1.0,0);groundBase.receiveShadow=true;model3d.add(groundBase);
+ // Restrained rim contours; no floating text labels on the model.
+ const rimPts=roundedRectPoints(r.top.l,r.top.w,rings[0].r,12).map(p=>new THREE.Vector3(p[0],r.avgH+.04,p[1]));
+ model3d.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(rimPts),new THREE.LineBasicMaterial({color:0x26373a})));
+ const ppjPts=roundedRectPoints(r.pp.l,r.pp.w,rings[1].r,12).map(p=>new THREE.Vector3(p[0],.035,p[1]));
+ model3d.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(ppjPts),new THREE.LineBasicMaterial({color:0xe6a43b})));
+ // Side meter marks are fine contour lines, one for each metre along each slope.
+ scene3d.add(model3d);
+ drawWater();
+ addPpjSideMarkers();
+}
+function resetAll(){[1,2,3,4].forEach((i)=>document.getElementById('s'+i).value=[0,100,88,101,95][i]);document.getElementById('lowLen').value=7.2;document.getElementById('lowAngle').value=19.1;render();calculate()}
+function downloadCSV(){if(!last){calculate();if(!last)return}const r=last,rows=[['Показатель','Значение'],['Объём общий, м3',r.total],['Объём верхний, м3',r.vu],['Объём нижний, м3',r.vl],['Глубина ППЖ-дно, м',r.h],['Средний перепад верх-ППЖ, м',r.avgH],['Длина плана, м',r.L],['Ширина плана, м',r.W],['Площадь верхнего контура, м2',r.top.l*r.top.w],['Площадь ППЖ, м2',r.pp.l*r.pp.w],['Площадь дна, м2',r.bot.l*r.bot.w]];const csv='\ufeff'+rows.map(a=>a.join(';')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='raschet-laguny.csv';a.click();URL.revokeObjectURL(a.href)}
+render();calculate();['s1','s2','s3','s4','lowLen','lowAngle',...Array.from({length:12},(_,k)=>'d'+Math.floor(k/3)+k%3),...Array.from({length:12},(_,k)=>'a'+Math.floor(k/3)+k%3)].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('input',calculate)});['s1','s2','s3','s4','lowLen','lowAngle',...Array.from({length:12},(_,k)=>'d'+Math.floor(k/3)+k%3),...Array.from({length:12},(_,k)=>'a'+Math.floor(k/3)+k%3)].forEach(id=>{const el=document.getElementById(id);if(el)el.addEventListener('change',calculate)});
+</script></body></htmlfunction addPpjSideMarkers(){
+ if(!last)return;
+ const sideColors=['#e3aa42','#53a9bf','#85ad5d','#9d83c7'];
+ const table=document.getElementById('ppjLevels');
+ if(table){
+  let html='<div class="ppj-level-head"><b>Метка по откосу</b>'+sideColors.map((col,i)=>'<b><i style="background:'+col+'"></i>Сторона '+(i+1)+'</b>').join('')+'</div>';
+  for(let n=1;n<=17;n++){
+   html+='<div class="ppj-level-row"><b>'+n+' м</b>';
+   for(let i=0;i<4;i++){
+    const angle=last.walls[i].a.reduce((a,b)=>a+b,0)/3*Math.PI/180;
+    const z=Math.min(last.h+last.avgH,n*Math.sin(angle));
+    html+='<span><strong>'+Math.round(volumeAtLevel(z)).toLocaleString('ru-RU')+' м³</strong><small>От дна: '+z.toFixed(2)+' м</small></span>';
+   }
+   html+='</div>';
+  }
+  table.innerHTML=html;
+ }
+ if(!model3d)return;
+ const mats=sideColors.map(col=>new THREE.LineBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:.9}));
+ for(let i=0;i<4;i++){
+  const ang=last.walls[i].a.reduce((a,b)=>a+b,0)/3*Math.PI/180;
+  const pts=[];
+  for(let n=1;n<=17;n++){
+   const z=Math.min(last.h+last.avgH,n*Math.sin(ang));
+   const d=dimsAt(z),y=-last.h+z+.055;
+   let a,b;
+   if(i===0){a=[-d.l/2,y,d.w/2];b=[d.l/2,y,d.w/2];}
+   else if(i===1){a=[d.l/2,y,d.w/2];b=[d.l/2,y,-d.w/2];}
+   else if(i===2){a=[d.l/2,y,-d.w/2];b=[-d.l/2,y,-d.w/2];}
+   else {a=[-d.l/2,y,-d.w/2];b=[-d.l/2,y,d.w/2];}
+   pts.push(new THREE.Vector3(...a),new THREE.Vector3(...b));
+  }
+  const lines=new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts),mats[i]);lines.renderOrder=7;model3d.add(lines);
+ }
+}
+function update3D(){
+ if(!renderer3d||!last)return;
+ if(model3d)scene3d.remove(model3d);
+ model3d=new THREE.Group();const r=last;
+ const corner=(l,w)=>Math.min(l,w)*.075;
+ const rings=[
+  {l:r.top.l,w:r.top.w,y:r.avgH,r:corner(r.top.l,r.top.w)},
+  {l:r.pp.l,w:r.pp.w,y:0,r:corner(r.pp.l,r.pp.w)},
+  {l:r.bot.l,w:r.bot.w,y:-r.h,r:corner(r.bot.l,r.bot.w)}
+ ];
+ const linerMat=new THREE.MeshStandardMaterial({color:0x101719,roughness:.88,metalness:.02,side:THREE.DoubleSide});
+ for(let k=0;k<2;k++){const m=new THREE.Mesh(roundedWallGeometry(rings[k],rings[k+1]),linerMat);m.material.polygonOffset=true;m.material.polygonOffsetFactor=-1;m.material.polygonOffsetUnits=-1;m.renderOrder=2;model3d.add(m)}
+ const floor=new THREE.Mesh(roundedPlaneGeometry(r.bot.l,r.bot.w,rings[2].r,-r.h+.025),new THREE.MeshStandardMaterial({color:0x4a3b2b,roughness:1,side:THREE.DoubleSide}));
+ floor.rotation.x=0;floor.receiveShadow=true;model3d.add(floor);
+ // Continuous raised grass apron around the top rim and outer earth embankment.
+ const grassMat=new THREE.MeshStandardMaterial({color:0x597545,roughness:1,side:THREE.DoubleSide});
+ const soilOuter=new THREE.MeshStandardMaterial({color:0x92704f,roughness:1,side:THREE.DoubleSide});
+ function ringSurface(inner,outer,yInner,yOuter,mat){
+  const a=roundedRectPoints(inner.l,inner.w,inner.r,12),b=roundedRectPoints(outer.l,outer.w,outer.r,12),v=[],ix=[];
+  for(let j=0;j<a.length;j++){const k=(j+1)%a.length,n=v.length/3;v.push(a[j][0],yInner,a[j][1],a[k][0],yInner,a[k][1],b[k][0],yOuter,b[k][1],b[j][0],yOuter,b[j][1]);ix.push(n,n+1,n+2,n,n+2,n+3)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.castShadow=true;model3d.add(m);
+ }
+ const outer={l:r.top.l+48,w:r.top.w+48,r:corner(r.top.l+48,r.top.w+48)};
+ const apronOuter={l:outer.l+16,w:outer.w+16,r:outer.r+5};
+ ringSurface(rings[0],outer,r.avgH,r.avgH,grassMat);
+ ringSurface(outer,apronOuter,r.avgH,r.avgH-2.5,soilOuter);
+ const distant={l:apronOuter.l+84,w:apronOuter.w+84,r:apronOuter.r+28};
+ ringSurface(apronOuter,distant,r.avgH-2.5,r.avgH-2.5,grassMat);
+ const groundBase=new THREE.Mesh(new THREE.BoxGeometry(r.bot.l+14,2,r.bot.w+14),soilOuter);groundBase.position.set(0,-r.h-1.0,0);groundBase.receiveShadow=true;model3d.add(groundBase);
  // Restrained rim contours; no floating text labels on the model.
  const rimPts=roundedRectPoints(r.top.l,r.top.w,rings[0].r,12).map(p=>new THREE.Vector3(p[0],r.avgH+.04,p[1]));
  model3d.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(rimPts),new THREE.LineBasicMaterial({color:0x26373a})));
