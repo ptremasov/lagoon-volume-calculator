@@ -258,11 +258,11 @@ function draw(H,h){
  ctx.fillText('Глубина ППЖ–дно: '+h.toFixed(2)+' м',560,390);
  ctx.fillText('Отметка заполнения от дна: '+fillZ.toFixed(2)+' м',900,390);
 }
-let scene3d=null,renderer3d=null,camera3d=null,controls3d=null,model3d=null,resize3d=null,waterGroup=null,ppjGroup=null,workerGroup=null,markerGroup=null,fillZ=0,sectionMode=false,walkMode=false,walkYaw=Math.PI/2,walkPitch=-.08,walkKeys={},walkDrag=false,walkPointer={x:0,y:0},walkVelocity={x:0,z:0},walkLast=0,ppjTexture=null;
+let scene3d=null,renderer3d=null,camera3d=null,controls3d=null,model3d=null,resize3d=null,waterGroup=null,ppjGroup=null,workerGroup=null,markerGroup=null,measurementAnchor=null,fillZ=0,sectionMode=false,walkMode=false,walkYaw=Math.PI/2,walkPitch=-.08,walkKeys={},walkDrag=false,walkPointer={x:0,y:0},walkVelocity={x:0,z:0},walkLast=0,ppjTexture=null;
 function toggle3D(){const box=document.getElementById('view3d');const btn=document.querySelector('button[onclick="toggle3D()"]');const show=!box.classList.contains('active');box.classList.toggle('active',show);btn.textContent=show?'Скрыть 3D':'Показать 3D';if(show){if(!window.THREE){box.innerHTML='<p style="padding:18px">Не удалось загрузить 3D-библиотеку. Проверьте подключение к интернету и обновите страницу.</p>';return}if(!renderer3d)init3D();if(!ppjTexture)ppjTexture=makePpjTexture();update3D();if(renderer3d){renderer3d.setSize(box.clientWidth,box.clientHeight);camera3d.aspect=box.clientWidth/box.clientHeight;camera3d.updateProjectionMatrix();}}}
 function init3D(){const box=document.getElementById('view3d');scene3d=new THREE.Scene();scene3d.background=new THREE.Color(0xb9d8e8);scene3d.fog=new THREE.Fog(0xb9d8e8,260,650);camera3d=new THREE.PerspectiveCamera(48,box.clientWidth/box.clientHeight,.1,5000);renderer3d=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer3d.shadowMap.enabled=true;renderer3d.shadowMap.type=THREE.PCFSoftShadowMap;renderer3d.setPixelRatio(Math.min(window.devicePixelRatio||1,2));renderer3d.outputEncoding=THREE.sRGBEncoding;renderer3d.toneMapping=THREE.ACESFilmicToneMapping;renderer3d.toneMappingExposure=1.08;renderer3d.setSize(box.clientWidth,box.clientHeight);box.innerHTML='<div id="walkHud">РЕЖИМ ПРОГУЛКИ <span>W A S D / стрелки - движение · мышь или палец - осмотреться · Esc - выход</span></div>';box.appendChild(renderer3d.domElement);controls3d=new THREE.OrbitControls(camera3d,renderer3d.domElement);controls3d.enableDamping=true;controls3d.dampingFactor=.07;controls3d.autoRotate=false;scene3d.add(new THREE.HemisphereLight(0xe8f6ff,0x53634b,1.05));const light=new THREE.DirectionalLight(0xfff2d8,1.65);light.position.set(-80,120,90);light.castShadow=true;light.shadow.mapSize.set(2048,2048);light.shadow.camera.left=-160;light.shadow.camera.right=160;light.shadow.camera.top=160;light.shadow.camera.bottom=-160;scene3d.add(light);const fill=new THREE.DirectionalLight(0xb9e3ff,1.0);fill.position.set(80,40,-90);scene3d.add(fill);window.addEventListener('resize',resize3d=()=>{if(!renderer3d)return;const w=box.clientWidth,h=box.clientHeight;camera3d.aspect=w/h;camera3d.updateProjectionMatrix();renderer3d.setSize(w,h)});(function animate(){if(!renderer3d)return;requestAnimationFrame(animate);if(walkMode)updateWalk();else controls3d.update();renderer3d.render(scene3d,camera3d)})();box.addEventListener('dblclick',()=>{if(!walkMode)fit3D()});const canvas=renderer3d.domElement;canvas.addEventListener('pointerdown',e=>{if(!walkMode)return;walkDrag=true;walkPointer={x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(!walkMode||!walkDrag)return;const dx=e.clientX-walkPointer.x,dy=e.clientY-walkPointer.y;walkPointer={x:e.clientX,y:e.clientY};walkYaw-=dx*.004;walkPitch=Math.max(-.55,Math.min(.42,walkPitch-dy*.003));applyWalkLook()});canvas.addEventListener('pointerup',()=>walkDrag=false);canvas.addEventListener('pointercancel',()=>walkDrag=false);window.addEventListener('keydown',e=>{if(!walkMode)return;if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){walkKeys[e.code]=true;e.preventDefault()}if(e.code==='Escape')toggleWalkMode(false)});window.addEventListener('keyup',e=>{walkKeys[e.code]=false});}
-function fit3D(){if(!camera3d||!controls3d||!last)return;if(walkMode)toggleWalkMode(false);const span=Math.max(last.L,last.W),height=last.h+last.avgH;camera3d.position.set(span*1.04,Math.max(height*2.8,span*.78),span*1.12);camera3d.near=.1;camera3d.far=span*12;camera3d.updateProjectionMatrix();controls3d.target.set(0,-last.h*.12,0);controls3d.update();controls3d.autoRotate=false;}
-function focusMeasurement(){if(!camera3d||!controls3d||!last)return;controls3d.autoRotate=false;const x=0,z=last.top.w/2;controls3d.target.set(x,0,z*.35);camera3d.position.set(last.L*.42,last.h+last.avgH+16,last.W*.92);controls3d.update();}
+function fit3D(){if(!camera3d||!controls3d||!last)return;if(walkMode)toggleWalkMode(false);const span=Math.max(last.L,last.W);camera3d.fov=42;camera3d.position.set(span*1.22,span*1.48,span*1.30);camera3d.near=.1;camera3d.far=span*14;camera3d.updateProjectionMatrix();controls3d.target.set(0,-last.h*.18,0);controls3d.minDistance=span*.55;controls3d.maxDistance=span*4.5;controls3d.maxPolarAngle=Math.PI*.48;controls3d.update();controls3d.autoRotate=false;}
+function focusMeasurement(){if(!camera3d||!controls3d||!last)return;if(walkMode)toggleWalkMode(false);controls3d.autoRotate=false;const p=measurementAnchor||new THREE.Vector3(0,last.avgH,last.top.w/2);controls3d.target.set(p.x,p.y,p.z);camera3d.position.set(p.x+18,p.y+15,p.z+24);camera3d.fov=48;camera3d.updateProjectionMatrix();controls3d.update();}
 function toggleSection(){if(walkMode)toggleWalkMode(false);sectionMode=!sectionMode;if(!camera3d||!controls3d||!last)return;controls3d.autoRotate=false;if(sectionMode){camera3d.position.set(0,last.h+last.avgH+30,last.W*1.8);controls3d.target.set(0,-last.h/2,0);}else{fit3D();}controls3d.update();}
 function applyWalkLook(){if(!camera3d)return;const cp=Math.cos(walkPitch);camera3d.lookAt(camera3d.position.x+Math.sin(walkYaw)*cp,camera3d.position.y+Math.sin(walkPitch),camera3d.position.z-Math.cos(walkYaw)*cp)}
 function toggleWalkMode(force){if(!camera3d||!controls3d||!last)return;const next=typeof force==='boolean'?force:!walkMode;if(next===walkMode)return;walkMode=next;const box=document.getElementById('view3d'),btn=document.getElementById('walkBtn'),hint=document.getElementById('viewHint');controls3d.enabled=!walkMode;controls3d.autoRotate=false;Object.keys(walkKeys).forEach(k=>walkKeys[k]=false);if(walkMode){walkYaw=Math.PI/2;walkPitch=-.04;walkVelocity={x:0,z:0};walkLast=performance.now();camera3d.position.set(-last.L/2-14,last.avgH+1.68,last.W/2+8);applyWalkLook();btn.textContent='Выйти из прогулки';hint.textContent='Вы идёте по берегу. W/A/S/D или стрелки - движение. Перетаскивайте мышью или пальцем, чтобы смотреть по сторонам. Esc - выход.';box.classList.add('walking')}else{box.classList.remove('walking');btn.textContent='Прогулка по берегу';hint.textContent='Вращение: перетаскивание. Масштаб: колесо мыши или жест двумя пальцами. Нажмите Прогулка по берегу, чтобы пройти вокруг лагуны.';fit3D();return} }
@@ -303,8 +303,12 @@ function update3D(){
   {l:r.pp.l,w:r.pp.w,y:0,r:corner(r.pp.l,r.pp.w)},
   {l:r.bot.l,w:r.bot.w,y:-r.h,r:corner(r.bot.l,r.bot.w)}
  ];
+ const earthBacking=new THREE.MeshStandardMaterial({color:0x98734f,roughness:1,side:THREE.DoubleSide});
  const linerMat=new THREE.MeshStandardMaterial({color:0x101719,roughness:.88,metalness:.02,side:THREE.DoubleSide});
- for(let k=0;k<2;k++){const m=new THREE.Mesh(roundedWallGeometry(rings[k],rings[k+1]),linerMat);m.material.polygonOffset=true;m.material.polygonOffsetFactor=-1;m.material.polygonOffsetUnits=-1;m.renderOrder=2;model3d.add(m)}
+ for(let k=0;k<2;k++){
+  const back=new THREE.Mesh(roundedWallGeometry(rings[k],rings[k+1]),earthBacking);back.scale.set(1.006,1,1.006);back.renderOrder=1;back.receiveShadow=true;model3d.add(back);
+  const m=new THREE.Mesh(roundedWallGeometry(rings[k],rings[k+1]),linerMat);m.material.polygonOffset=true;m.material.polygonOffsetFactor=-2;m.material.polygonOffsetUnits=-2;m.renderOrder=2;model3d.add(m);
+ }
  const floor=new THREE.Mesh(roundedPlaneGeometry(r.bot.l,r.bot.w,rings[2].r,-r.h+.025),new THREE.MeshStandardMaterial({color:0x4a3b2b,roughness:1,side:THREE.DoubleSide}));
  floor.rotation.x=0;floor.receiveShadow=true;model3d.add(floor);
  // Continuous raised grass apron around the top rim and outer earth embankment.
@@ -321,7 +325,27 @@ function update3D(){
  ringSurface(outer,apronOuter,r.avgH,r.avgH-2.5,soilOuter);
  const distant={l:apronOuter.l+84,w:apronOuter.w+84,r:apronOuter.r+28};
  ringSurface(apronOuter,distant,r.avgH-2.5,r.avgH-2.5,grassMat);
+ // Four broad ground panels continue the same terrain to the horizon; none cross the lagoon opening.
+ const far=900,groundY=r.avgH-2.5,halfX=distant.l/2,halfZ=distant.w/2;
+ function terrainPanel(w,d,x,z){const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),grassMat);m.rotation.x=-Math.PI/2;m.position.set(x,groundY,z);m.receiveShadow=true;model3d.add(m);}
+ const northDepth=(far-distant.w)/2,eastWidth=(far-distant.l)/2;
+ terrainPanel(far,northDepth,0,halfZ+northDepth/2);
+ terrainPanel(far,northDepth,0,-halfZ-northDepth/2);
+ terrainPanel(eastWidth,distant.w,halfX+eastWidth/2,0);
+ terrainPanel(eastWidth,distant.w,-halfX-eastWidth/2,0);
  const groundBase=new THREE.Mesh(new THREE.BoxGeometry(r.bot.l+14,2,r.bot.w+14),soilOuter);groundBase.position.set(0,-r.h-1.0,0);groundBase.receiveShadow=true;model3d.add(groundBase);
+ // A to-scale worker checks the slope with three joined 6 m steel sections.
+ const workerX=-r.top.l*.18,topZ=r.top.w/2,ppZ=r.pp.w/2,botZ=r.bot.w/2;
+ const upperTape=last.walls[0].d[1],lowerTape=Number(document.getElementById('lowLen').value)||7.2;
+ const barPoint=distance=>{
+  if(distance<=upperTape){const t=distance/upperTape;return [workerX,r.avgH*(1-t),topZ+(ppZ-topZ)*t]}
+  const t=(distance-upperTape)/lowerTape;return [workerX,-r.h*t,ppZ+(botZ-ppZ)*t];
+ };
+ const steel=new THREE.MeshStandardMaterial({color:0x8e9ba2,metalness:.72,roughness:.32});
+ [[0,6],[6,12],[12,Math.min(17.6,upperTape+lowerTape)]].forEach(([a,b])=>rodBetween(model3d,barPoint(a),barPoint(b),.045,steel));
+ [6,12].forEach(d=>rodBetween(model3d,barPoint(d-.12),barPoint(d+.12),.085,new THREE.MeshStandardMaterial({color:0x45535a,metalness:.78,roughness:.3})));
+ const worker=workerModel(model3d);worker.rotation.y=Math.PI;worker.position.set(workerX,r.avgH,topZ+3.1);worker.scale.setScalar(1.0);
+ measurementAnchor=new THREE.Vector3(workerX,(r.avgH-r.h)/2,(topZ+botZ)/2);
  // Restrained rim contours; no floating text labels on the model.
  const rimPts=roundedRectPoints(r.top.l,r.top.w,rings[0].r,12).map(p=>new THREE.Vector3(p[0],r.avgH+.04,p[1]));
  model3d.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(rimPts),new THREE.LineBasicMaterial({color:0x26373a})));
@@ -345,8 +369,8 @@ function addPpjSideMarkers(){
   for(let n=1;n<=17;n++){
    html+='<div class="ppj-level-row"><b>'+n+' м</b>';
    for(let i=0;i<4;i++){
-    const angle=last.walls[i].a.reduce((a,b)=>a+b,0)/3*Math.PI/180;
-    const z=Math.min(last.h+last.avgH,n*Math.sin(angle));
+    const meanSin=sim(last.walls[i].a.map(a=>Math.sin(a*Math.PI/180)));
+    const z=Math.min(last.h+last.avgH,n*meanSin);
     html+='<span><strong>'+Math.round(volumeAtLevel(z)).toLocaleString('ru-RU')+' м³</strong><small>От дна: '+z.toFixed(2)+' м</small></span>';
    }
    html+='</div>';
@@ -356,10 +380,10 @@ function addPpjSideMarkers(){
  if(!model3d)return;if(markerGroup)model3d.remove(markerGroup);markerGroup=new THREE.Group();
  const mats=sideColors.map(col=>new THREE.LineBasicMaterial({color:new THREE.Color(col),transparent:true,opacity:.9}));
  for(let i=0;i<4;i++){
-  const ang=last.walls[i].a.reduce((a,b)=>a+b,0)/3*Math.PI/180;
+  const meanSin=sim(last.walls[i].a.map(a=>Math.sin(a*Math.PI/180)));
   const pts=[];
   for(let n=1;n<=17;n++){
-   const z=Math.min(last.h+last.avgH,n*Math.sin(ang));
+   const z=Math.min(last.h+last.avgH,n*meanSin);
    const d=dimsAt(z),y=-last.h+z+.055;
    let a,b;
    if(i===0){a=[-d.l/2,y,d.w/2];b=[d.l/2,y,d.w/2];}
