@@ -184,15 +184,20 @@ function roundedRectPoints(l,w,r,steps=10){
  return pts;
 }
 function roundedPlaneGeometry(l,w,r,y){
- const p=roundedRectPoints(l,w,r,12),v=[0,y,0],idx=[];
- p.forEach(([x,z])=>v.push(x,y,z));
+ const p=roundedRectPoints(l,w,r,12),v=[0,y,0],uv=[.5,.5],idx=[];
+ p.forEach(([x,z])=>{v.push(x,y,z);uv.push(x/l+.5,z/w+.5)});
  for(let i=0;i<p.length;i++)idx.push(0,1+i,1+((i+1)%p.length));
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return g;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
 }
 function roundedWallGeometry(top,bottom){
- const a=roundedRectPoints(top.l,top.w,top.r,12),b=roundedRectPoints(bottom.l,bottom.w,bottom.r,12),v=[],idx=[];
- for(let i=0;i<a.length;i++){const j=(i+1)%a.length,k=v.length/3;v.push(a[i][0],top.y,a[i][1],a[j][0],top.y,a[j][1],b[j][0],bottom.y,b[j][1],b[i][0],bottom.y,b[i][1]);idx.push(k,k+1,k+2,k,k+2,k+3)}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return g;
+ const a=roundedRectPoints(top.l,top.w,top.r,12),b=roundedRectPoints(bottom.l,bottom.w,bottom.r,12),v=[],uv=[],idx=[];
+ for(let i=0;i<a.length;i++){
+  const j=(i+1)%a.length,k=v.length/3,u0=i/a.length,u1=(i+1)/a.length;
+  v.push(a[i][0],top.y,a[i][1],a[j][0],top.y,a[j][1],b[j][0],bottom.y,b[j][1],b[i][0],bottom.y,b[i][1]);
+  uv.push(u0,1,u1,1,u1,0,u0,0);
+  idx.push(k,k+1,k+2,k,k+2,k+3);
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals();return g;
 }
 function makeTerrainTexture(base,spots,seed){
  const cv=document.createElement('canvas');cv.width=256;cv.height=256;const x=cv.getContext('2d');x.fillStyle=base;x.fillRect(0,0,256,256);let s=seed>>>0;const rnd=()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296};
@@ -315,9 +320,9 @@ function update3D(){
  const grassMat=new THREE.MeshStandardMaterial({map:makeTerrainTexture('#657b4c',['#81945a','#3e5b36','#a3a96c'],31),roughness:1,side:THREE.DoubleSide});
  const soilOuter=new THREE.MeshStandardMaterial({map:makeTerrainTexture('#95704d',['#b0875c','#765638','#c49b6a'],47),roughness:1,side:THREE.DoubleSide});
  function ringSurface(inner,outer,yInner,yOuter,mat){
-  const a=roundedRectPoints(inner.l,inner.w,inner.r,12),b=roundedRectPoints(outer.l,outer.w,outer.r,12),v=[],ix=[];
-  for(let j=0;j<a.length;j++){const k=(j+1)%a.length,n=v.length/3;v.push(a[j][0],yInner,a[j][1],a[k][0],yInner,a[k][1],b[k][0],yOuter,b[k][1],b[j][0],yOuter,b[j][1]);ix.push(n,n+1,n+2,n,n+2,n+3)}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.castShadow=true;model3d.add(m);
+  const a=roundedRectPoints(inner.l,inner.w,inner.r,12),b=roundedRectPoints(outer.l,outer.w,outer.r,12),v=[],uv=[],ix=[];
+  for(let j=0;j<a.length;j++){const k=(j+1)%a.length,n=v.length/3;v.push(a[j][0],yInner,a[j][1],a[k][0],yInner,a[k][1],b[k][0],yOuter,b[k][1],b[j][0],yOuter,b[j][1]);uv.push(a[j][0]/outer.l+.5,a[j][1]/outer.w+.5,a[k][0]/outer.l+.5,a[k][1]/outer.w+.5,b[k][0]/outer.l+.5,b[k][1]/outer.w+.5,b[j][0]/outer.l+.5,b[j][1]/outer.w+.5);ix.push(n,n+1,n+2,n,n+2,n+3)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,mat);m.receiveShadow=true;m.castShadow=true;model3d.add(m);
  }
  const outer={l:r.top.l+48,w:r.top.w+48,r:corner(r.top.l+48,r.top.w+48)};
  const apronOuter={l:outer.l+16,w:outer.w+16,r:outer.r+5};
